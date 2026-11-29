@@ -1,0 +1,2060 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="artifact-type" content="tool">
+  <meta name="design-style" content="showroom">
+  <title>중3 통합사회 · 세계 지도 나라 위치 &amp; 이름 3단계 마스터</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+  <script src="https://unpkg.com/lucide@1.43.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* Page and surfaces (Showroom) */
+      --background: #fbfbfd;
+      --surface-container-low: #f5f5f7;
+      --surface-container: #e8e8ed;
+      --surface-container-high: #dcdce1;
+
+      /* Ink */
+      --on-surface: #1d1d1f;
+      --on-surface-variant: #6e6e73;
+
+      /* Rules */
+      --outline: #d2d2d7;
+      --outline-variant: #e5e5ea;
+
+      /* Accents */
+      --primary: #006bd6;
+      --on-primary: #ffffff;
+      --primary-container: #e8f1fd;
+      --on-primary-container: #0058b0;
+      --secondary: #bf4800;
+      --tertiary: #1d1d1f;
+      --error: #d70015;
+      --on-error: #ffffff;
+
+      /* Semantic & status */
+      --positive: #1f7a34;
+      --on-positive: #ffffff;
+      --positive-container: #e7f6ec;
+      --error-container: #fdebec;
+      --warning: #b25e09;
+      --warning-container: #fff4e5;
+      --focus: #006bd6;
+
+      /* Map palette */
+      --map-ocean: #ebf3fc;
+      --map-graticule: #dce7f5;
+      --map-land: #dfe3ea;
+      --map-land-hover: #c5cedb;
+      --map-stroke: #ffffff;
+      --map-target: #d9480f;
+      --map-target-stroke: #7a2404;
+      --map-correct: #1f7a34;
+      --map-correct-stroke: #0e4a1c;
+      --map-wrong: #d70015;
+      --map-wrong-stroke: #7a000c;
+
+      /* Data series */
+      --data-1: #006bd6;
+      --data-2: #bf4800;
+      --data-3: #248a3d;
+      --data-4: #8944ab;
+      --data-context: #aeaeb2;
+
+      /* Fonts (Korean first) */
+      --font-headline: 'Noto Sans KR', 'Inter Tight', sans-serif;
+      --font-body: 'Noto Sans KR', 'Inter', sans-serif;
+      --font-label: 'Noto Sans KR', 'Inter', sans-serif;
+
+      /* Shape */
+      --rounded: 9999px;
+      --rounded-md: 0.75rem;
+      --rounded-lg: 1.25rem;
+      --rounded-full: 9999px;
+
+      /* Style effects */
+      --headline-tracking: -0.02em;
+      --figure-tracking: -0.025em;
+      --tile-shadow-hover: 0 8px 28px rgb(0 0 0 / 0.08);
+      --focus-ring: 0 0 0 3px rgb(0 107 214 / 0.25);
+
+      /* Type scale (Tool) */
+      --display-size: clamp(1.75rem, 1.35rem + 1.4vw, 2.375rem);
+      --headline-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+      --subhead-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+      --body-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+      --label-size: 0.8125rem;
+
+      /* Spacing scale */
+      --space-xs: 0.25rem;
+      --space-sm: 0.5rem;
+      --space-md: 1rem;
+      --space-lg: 1.5rem;
+      --space-xl: 2.5rem;
+      --space-2xl: 4rem;
+
+      /* Motion */
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+      --dur-micro: 120ms;
+      --dur-short: 220ms;
+      --dur-long: 420ms;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      overflow-x: clip;
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--on-surface);
+      font-family: var(--font-body);
+      font-size: var(--body-size);
+      line-height: 1.55;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      -webkit-font-smoothing: antialiased;
+    }
+    header { position: static !important; }
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      letter-spacing: 0;
+    }
+
+    .page-grid {
+      display: grid;
+      gap: var(--space-lg);
+      padding: var(--space-lg);
+      max-width: 1160px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .page-grid * { min-width: 0; }
+
+    /* Centered Headline Stack */
+    .headline-stack {
+      text-align: center;
+      padding-block: var(--space-xl) var(--space-md);
+    }
+    .eyebrow {
+      display: inline-block;
+      font-family: var(--font-label);
+      font-size: var(--label-size);
+      font-weight: 700;
+      color: var(--secondary);
+      margin-bottom: var(--space-sm);
+    }
+    .headline-stack h1 {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--display-size);
+      font-weight: 700;
+      letter-spacing: var(--headline-tracking);
+      line-height: 1.15;
+      color: var(--on-surface);
+    }
+    .headline-stack .lede {
+      color: var(--on-surface-variant);
+      max-width: 56ch;
+      margin: var(--space-sm) auto 0;
+      font-size: var(--subhead-size);
+    }
+
+    /* Tiles */
+    .tile {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      border: 0;
+    }
+    .tile-inner {
+      background: var(--background);
+      border-radius: var(--rounded-md);
+      padding: var(--space-lg);
+    }
+
+    /* Stage Progress & Navigation Bar */
+    .stage-nav-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .stage-tab {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-xs);
+      padding: var(--space-md) var(--space-lg);
+      border-radius: var(--rounded-lg);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border: 0;
+      text-align: left;
+      cursor: pointer;
+      min-height: 44px;
+      transition: background-color var(--dur-short) var(--ease-out),
+                  box-shadow var(--dur-short) var(--ease-out),
+                  transform var(--dur-short) var(--ease-out);
+    }
+    .stage-tab:hover:not(:disabled) {
+      background: var(--surface-container);
+      box-shadow: var(--tile-shadow-hover);
+      transform: translateY(-1px);
+    }
+    .stage-tab.is-active {
+      background: var(--primary-container);
+      box-shadow: inset 0 0 0 2px var(--primary);
+    }
+    .stage-tab.is-passed:not(.is-active) {
+      background: var(--positive-container);
+    }
+    .stage-tab:disabled {
+      cursor: not-allowed;
+      opacity: 0.62;
+    }
+    .stage-tab:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+    .stage-tab-top {
+      display: flex;
+      width: 100%;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .stage-kicker {
+      font-size: var(--label-size);
+      font-weight: 700;
+      color: var(--on-surface-variant);
+    }
+    .stage-tab.is-active .stage-kicker { color: var(--on-primary-container); }
+    .stage-tab.is-passed .stage-kicker { color: var(--positive); }
+    .stage-title {
+      font-family: var(--font-headline);
+      font-weight: 700;
+      font-size: 1rem;
+      line-height: 1.3;
+    }
+    .stage-score-line {
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+    }
+    .stage-tab.is-passed .stage-score-line { color: var(--positive); font-weight: 700; }
+
+    /* Chips */
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-xs);
+      padding: var(--space-xs) var(--space-sm);
+      border-radius: var(--rounded-full);
+      font-size: 0.75rem;
+      font-weight: 600;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    .chip-blue { background: var(--primary-container); color: var(--on-primary-container); }
+    .chip-green { background: var(--positive-container); color: var(--positive); }
+    .chip-locked { background: var(--surface-container); color: var(--on-surface-variant); }
+    .chip-orange { background: var(--warning-container); color: var(--secondary); }
+    .chip-red { background: var(--error-container); color: var(--error); }
+
+    /* Workspace Header & Progress */
+    .workspace-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+    .workspace-title-group h2 {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: var(--headline-size);
+      font-weight: 700;
+      letter-spacing: var(--headline-tracking);
+      line-height: 1.2;
+    }
+    .workspace-subtitle {
+      margin: var(--space-xs) 0 0;
+      color: var(--on-surface-variant);
+      font-size: var(--body-size);
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-md);
+      margin-bottom: var(--space-md);
+    }
+    .stat-tile {
+      background: var(--background);
+      border-radius: var(--rounded-md);
+      padding: var(--space-md);
+      text-align: center;
+    }
+    .stat-label {
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--on-surface-variant);
+    }
+    .stat-value {
+      font-family: var(--font-headline);
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: var(--figure-tracking);
+      font-variant-numeric: tabular-nums;
+      margin-top: var(--space-xs);
+    }
+    .stat-value.is-pass { color: var(--positive); }
+    .stat-value.is-warn { color: var(--secondary); }
+
+    /* Progress Bar */
+    .progress-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+      margin-bottom: var(--space-lg);
+    }
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: var(--label-size);
+      font-weight: 500;
+      color: var(--on-surface-variant);
+      font-variant-numeric: tabular-nums;
+    }
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: var(--surface-container);
+      border-radius: var(--rounded-full);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      border-radius: var(--rounded-full);
+      transition: width var(--dur-short) var(--ease-out);
+    }
+    .progress-fill.is-pass { background: var(--positive); }
+
+    /* Question Layouts */
+    .quiz-grid-with-map {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+    .quiz-single-col {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    /* Prompt Card (Stage 1) */
+    .prompt-display-card {
+      background: var(--background);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-xl) var(--space-lg);
+      text-align: center;
+      margin-bottom: var(--space-lg);
+    }
+    .hint-badges {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      margin-bottom: var(--space-md);
+    }
+    .hint-chars {
+      font-family: var(--font-headline);
+      font-size: clamp(2rem, 1.5rem + 2vw, 3rem);
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--on-surface);
+      margin: var(--space-sm) 0;
+    }
+    .hint-meta {
+      color: var(--on-surface-variant);
+      font-size: var(--body-size);
+      margin: 0;
+    }
+
+    /* Map Panel (Stage 2 & Stage 3) */
+    .map-panel {
+      background: var(--background);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-sm);
+    }
+    .map-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+    }
+    .region-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-xs);
+    }
+    .zoom-controls {
+      display: flex;
+      align-items: center;
+      gap: var(--space-xs);
+    }
+    .btn-chip {
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border: 0;
+      border-radius: var(--rounded-full);
+      padding: var(--space-xs) var(--space-md);
+      min-height: 36px;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-chip:hover { background: var(--surface-container); }
+    .btn-chip.is-active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-weight: 700;
+    }
+    .btn-chip:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+    .btn-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 36px;
+      min-height: 36px;
+      border-radius: var(--rounded-full);
+      background: var(--surface-container-low);
+      color: var(--on-surface);
+      border: 0;
+      cursor: pointer;
+    }
+    .btn-icon:hover { background: var(--surface-container); }
+    .btn-icon:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .map-viewport {
+      position: relative;
+      width: 100%;
+      min-height: 420px;
+      height: 440px;
+      background: var(--map-ocean);
+      border-radius: var(--rounded-md);
+      overflow: hidden;
+      touch-action: none;
+    }
+    .map-viewport svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      user-select: none;
+    }
+    .map-graticule {
+      fill: none;
+      stroke: var(--map-graticule);
+      stroke-width: 0.6;
+    }
+    .country-path {
+      fill: var(--map-land);
+      stroke: var(--map-stroke);
+      stroke-width: 0.7;
+      vector-effect: non-scaling-stroke;
+      transition: fill var(--dur-micro) var(--ease-out);
+    }
+    .country-path.is-clickable { cursor: pointer; }
+    .country-path.is-clickable:hover { fill: var(--map-land-hover); }
+    .country-path.is-target {
+      fill: var(--map-target);
+      stroke: var(--map-target-stroke);
+      stroke-width: 1.5;
+    }
+    .country-path.is-correct {
+      fill: var(--map-correct);
+      stroke: var(--map-correct-stroke);
+      stroke-width: 1.6;
+    }
+    .country-path.is-wrong {
+      fill: var(--map-wrong);
+      stroke: var(--map-wrong-stroke);
+      stroke-width: 1.6;
+    }
+    .map-loading-msg {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--on-surface-variant);
+      font-weight: 500;
+      background: var(--map-ocean);
+    }
+    .map-caption {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--space-sm);
+      font-size: 0.75rem;
+      color: var(--on-surface-variant);
+    }
+
+    /* Answer Input Area */
+    .answer-panel {
+      background: var(--background);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-lg);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+    }
+    .question-type-tag {
+      align-self: flex-start;
+    }
+    .question-prompt-text {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: 1.25rem;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+    .target-country-callout {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-radius: var(--rounded-md);
+      padding: var(--space-md) var(--space-lg);
+      font-family: var(--font-headline);
+      font-size: 1.625rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-xs);
+    }
+    .input-label {
+      font-size: var(--label-size);
+      font-weight: 700;
+      color: var(--on-surface);
+    }
+    .input-row {
+      display: flex;
+      gap: var(--space-sm);
+      align-items: flex-end;
+    }
+    .text-input {
+      flex: 1 1 auto;
+      min-height: 46px;
+      padding: 0 var(--space-lg);
+      border-radius: var(--rounded);
+      border: 1px solid var(--outline);
+      background: var(--background);
+      color: var(--on-surface);
+      font-size: 1rem;
+      font-weight: 500;
+      transition: border-color var(--dur-micro) var(--ease-out),
+                  box-shadow var(--dur-micro) var(--ease-out);
+    }
+    .text-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: var(--focus-ring);
+    }
+    .text-input:disabled {
+      background: var(--surface-container-low);
+      color: var(--on-surface-variant);
+    }
+    .text-input.is-correct {
+      border-color: var(--positive);
+      background: var(--positive-container);
+    }
+    .text-input.is-wrong {
+      border-color: var(--error);
+      background: var(--error-container);
+    }
+
+    /* Buttons (Showroom Pill) */
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      min-height: 46px;
+      padding: 0 var(--space-lg);
+      border-radius: var(--rounded);
+      border: 0;
+      background: var(--primary);
+      color: var(--on-primary);
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color var(--dur-micro) var(--ease-out),
+                  transform var(--dur-micro) var(--ease-out);
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--on-primary-container); }
+    .btn-primary:active:not(:disabled) { transform: scale(0.98); }
+    .btn-primary:disabled {
+      background: var(--surface-container);
+      color: var(--on-surface-variant);
+      cursor: not-allowed;
+    }
+    .btn-primary:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--space-xs);
+      min-height: 44px;
+      padding: 0 var(--space-lg);
+      border-radius: var(--rounded);
+      border: 0;
+      background: var(--surface-container);
+      color: var(--on-surface);
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color var(--dur-micro) var(--ease-out);
+    }
+    .btn-secondary:hover:not(:disabled) { background: var(--surface-container-high); }
+    .btn-secondary:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .btn-link {
+      background: transparent;
+      border: 0;
+      color: var(--primary);
+      font-weight: 600;
+      cursor: pointer;
+      padding: var(--space-xs) var(--space-sm);
+      min-height: 44px;
+      border-radius: var(--rounded);
+    }
+    .btn-link:hover { text-decoration: underline; }
+    .btn-link:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    /* Inline Feedback Box */
+    .feedback-box {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding: var(--space-md) var(--space-lg);
+      border-radius: var(--rounded-md);
+      font-weight: 500;
+    }
+    .feedback-box.is-correct {
+      background: var(--positive-container);
+      color: var(--positive);
+    }
+    .feedback-box.is-wrong {
+      background: var(--error-container);
+      color: var(--error);
+    }
+    .feedback-box.is-hidden { display: none; }
+    .feedback-detail {
+      font-size: 0.875rem;
+      color: var(--on-surface);
+      margin-top: var(--space-xs);
+    }
+
+    /* Stage Summary & Mistake Review */
+    .summary-card {
+      background: var(--background);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-xl);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-lg);
+    }
+    .summary-hero {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-sm);
+    }
+    .summary-score-big {
+      font-family: var(--font-headline);
+      font-size: clamp(2.25rem, 1.8rem + 1.5vw, 3rem);
+      font-weight: 700;
+      letter-spacing: var(--figure-tracking);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+    .summary-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: var(--space-md);
+    }
+    .review-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9375rem;
+    }
+    .review-table th {
+      text-align: left;
+      padding: var(--space-sm) var(--space-md);
+      color: var(--on-surface-variant);
+      font-weight: 600;
+      font-size: var(--label-size);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+    .review-table td {
+      padding: var(--space-sm) var(--space-md);
+      border-bottom: 1px solid var(--outline-variant);
+    }
+
+    /* Teacher Clear Screen */
+    .clear-screen-card {
+      background: var(--background);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-xl);
+      display: grid;
+      gap: var(--space-xl);
+    }
+    .clear-banner {
+      text-align: center;
+      padding: var(--space-xl) var(--space-lg);
+      background: var(--positive-container);
+      border-radius: var(--rounded-lg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-md);
+    }
+    .clear-banner h2 {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+      font-weight: 700;
+      color: var(--positive);
+    }
+    .clear-banner p {
+      margin: 0;
+      max-width: 54ch;
+      font-size: 1.0625rem;
+      font-weight: 600;
+      color: var(--on-surface);
+    }
+    .stamp-emblem {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 148px;
+      height: 148px;
+      border-radius: var(--rounded-full);
+      border: 4px dashed var(--positive);
+      background: var(--background);
+      color: var(--positive);
+      transform: rotate(-6deg);
+      padding: var(--space-sm);
+    }
+    .stamp-emblem-top {
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .stamp-emblem-main {
+      font-family: var(--font-headline);
+      font-size: 1.125rem;
+      font-weight: 700;
+      line-height: 1.15;
+      margin-block: var(--space-xs);
+    }
+    .stamp-emblem-sub {
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .student-info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .report-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--space-md);
+    }
+    .report-tile {
+      background: var(--surface-container-low);
+      border-radius: var(--rounded-md);
+      padding: var(--space-md);
+      text-align: center;
+    }
+    .report-tile .stat-value { color: var(--positive); }
+
+    .footer-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding-top: var(--space-sm);
+      color: var(--on-surface-variant);
+      font-size: var(--label-size);
+    }
+
+    .is-hidden { display: none !important; }
+
+    @media (max-width: 900px) {
+      .stage-nav-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .quiz-grid-with-map { grid-template-columns: 1fr; }
+      .report-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .page-grid { padding: var(--space-md); gap: var(--space-md); }
+      .stage-nav-grid { grid-template-columns: 1fr; }
+      .stats-row { grid-template-columns: 1fr; }
+      .student-info-grid { grid-template-columns: 1fr; }
+      .report-grid { grid-template-columns: 1fr; }
+      .input-row { flex-direction: column; align-items: stretch; }
+      .map-viewport { min-height: 300px; height: 320px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+    <!-- Title Stack -->
+    <header class="headline-stack">
+      <span class="eyebrow">중학교 3학년 통합사회 · 학기말 기본기 강화</span>
+      <h1>세계 지도 나라 위치 · 이름 3단계 마스터</h1>
+      <p class="lede">
+        초성 힌트부터 순수 지도 위치 판별, 실전 위치 찾기까지 단계별 <strong>90% 이상</strong>을 달성하고 선생님 검사용 완료 화면을 해금하세요.
+      </p>
+    </header>
+
+    <!-- Stage Navigation (4 Cards: Stage 1, 2, 3, Clear Screen) -->
+    <nav class="stage-nav-grid" aria-label="학습 단계 선택">
+      <button type="button" id="nav-stage-1" class="stage-tab is-active" onclick="selectView(1)">
+        <div class="stage-tab-top">
+          <span class="stage-kicker">1단계 · 기본 개념</span>
+          <span id="badge-stage-1" class="chip chip-blue">도전 가능</span>
+        </div>
+        <div class="stage-title">초성 · 빈칸 보고 나라 적기</div>
+        <div id="score-stage-1" class="stage-score-line">최고 기록: 미응시 (20문항)</div>
+      </button>
+
+      <button type="button" id="nav-stage-2" class="stage-tab" onclick="selectView(2)" disabled>
+        <div class="stage-tab-top">
+          <span class="stage-kicker">2단계 · 지도 위치</span>
+          <span id="badge-stage-2" class="chip chip-locked">1단계 90% 필요</span>
+        </div>
+        <div class="stage-title">지도 색칠만 보고 나라 적기</div>
+        <div id="score-stage-2" class="stage-score-line">독립 20개국 · 미응시</div>
+      </button>
+
+      <button type="button" id="nav-stage-3" class="stage-tab" onclick="selectView(3)" disabled>
+        <div class="stage-tab-top">
+          <span class="stage-kicker">3단계 · 종합 실전</span>
+          <span id="badge-stage-3" class="chip chip-locked">2단계 90% 필요</span>
+        </div>
+        <div class="stage-title">이름 적기 &amp; 지도 위치 찾기</div>
+        <div id="score-stage-3" class="stage-score-line">신규 20개국 · 미응시</div>
+      </button>
+
+      <button type="button" id="nav-stage-4" class="stage-tab" onclick="selectView(4)" disabled>
+        <div class="stage-tab-top">
+          <span class="stage-kicker">최종 인증</span>
+          <span id="badge-stage-4" class="chip chip-locked">전체 90% 필요</span>
+        </div>
+        <div class="stage-title">선생님 검사 화면 (Clear)</div>
+        <div id="score-stage-4" class="stage-score-line">3단계 모두 통과 시 해금</div>
+      </button>
+    </nav>
+
+    <!-- Main Workspace Tile -->
+    <main class="tile" id="workspace-main">
+      <!-- Active Quiz View (Stages 1, 2, 3) -->
+      <section id="quiz-section">
+        <div class="workspace-header">
+          <div class="workspace-title-group">
+            <h2 id="stage-heading">1단계: 초성·빈칸 보고 나라 이름 적기</h2>
+            <p id="stage-desc" class="workspace-subtitle">제시된 초성 또는 빈칸 힌트를 보고 정확한 국가 풀네임을 직접 입력하세요.</p>
+          </div>
+          <button type="button" class="btn-secondary" onclick="restartCurrentStage()">
+            <i data-lucide="rotate-ccw" width="16" height="16" aria-hidden="true"></i>
+            현재 단계 다시 풀기
+          </button>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-tile">
+            <div class="stat-label">진행 문항</div>
+            <div class="stat-value" id="stat-progress">1 / 20</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label">현재 정답 수</div>
+            <div class="stat-value" id="stat-correct">0문항</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label">실시간 정답률 (통과 기준 90%)</div>
+            <div class="stat-value" id="stat-accuracy">0%</div>
+          </div>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="progress-meta">
+            <span id="progress-label">문항 진행도</span>
+            <span id="progress-pct-text">0% 완료</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progress-bar-fill"></div>
+          </div>
+        </div>
+
+        <!-- Question Body Container -->
+        <div id="quiz-body-container" class="quiz-single-col">
+          <!-- Map Panel (Shown in Stage 2 & Stage 3) -->
+          <div id="map-panel" class="map-panel is-hidden">
+            <div class="map-toolbar">
+              <div class="region-pills" role="group" aria-label="대륙별 확대">
+                <button type="button" class="btn-chip is-active" data-region="world" onclick="zoomToRegion('world')">세계 전체</button>
+                <button type="button" class="btn-chip" data-region="asia" onclick="zoomToRegion('asia')">아시아</button>
+                <button type="button" class="btn-chip" data-region="europe" onclick="zoomToRegion('europe')">유럽</button>
+                <button type="button" class="btn-chip" data-region="americas" onclick="zoomToRegion('americas')">아메리카</button>
+                <button type="button" class="btn-chip" data-region="africa_oceania" onclick="zoomToRegion('africa_oceania')">아프리카·오세아니아</button>
+              </div>
+              <div class="zoom-controls" aria-label="지도 확대 축소">
+                <button type="button" class="btn-icon" onclick="stepZoom(1.5)" aria-label="지도 확대" title="확대">
+                  <i data-lucide="plus" width="16" height="16" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="btn-icon" onclick="stepZoom(0.67)" aria-label="지도 축소" title="축소">
+                  <i data-lucide="minus" width="16" height="16" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="btn-icon" onclick="zoomToRegion('world')" aria-label="지도 초기화" title="전체 보기">
+                  <i data-lucide="maximize-2" width="16" height="16" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="map-viewport" id="world-map-viewport">
+              <div class="map-loading-msg" id="map-loading-msg">세계 지도 벡터 데이터를 불러오는 중…</div>
+            </div>
+
+            <div class="map-caption">
+              <span id="map-instruction-caption">주황색으로 색칠된 국가 영역의 위치를 확인하세요. (마우스 드래그·휠로 이동/확대 가능)</span>
+              <span>경계 데이터: Natural Earth (퍼블릭 도메인)</span>
+            </div>
+          </div>
+
+          <!-- Right / Main Answer Panel -->
+          <div class="answer-panel">
+            <span id="question-type-chip" class="chip chip-blue question-type-tag">유형 · 초성 힌트</span>
+
+            <!-- Stage 1 Prompt Box -->
+            <div id="stage1-prompt-box" class="prompt-display-card">
+              <div class="hint-badges">
+                <span id="s1-continent-chip" class="chip chip-orange">남아메리카</span>
+                <span id="s1-length-chip" class="chip chip-blue">3글자</span>
+              </div>
+              <div id="s1-hint-chars" class="hint-chars">ㅂ ㄹ ㅈ</div>
+              <p id="s1-geo-note" class="hint-meta">남아메리카 최대 면적 국가</p>
+            </div>
+
+            <!-- Stage 2 & 3 Prompt Heading -->
+            <h3 id="question-prompt-title" class="question-prompt-text is-hidden">
+              지도에서 색칠된 국가의 정확한 이름을 입력하세요.
+            </h3>
+
+            <!-- Stage 3 Type B Target Country Name Callout -->
+            <div id="s3-target-callout" class="target-country-callout is-hidden">
+              프랑스
+            </div>
+
+            <!-- Typing Input Form (Stage 1, Stage 2, Stage 3 Type A) -->
+            <div id="typing-answer-wrap" class="input-group">
+              <label for="country-answer-input" class="input-label">국가 이름 직접 입력 (한글 정식 명칭)</label>
+              <div class="input-row">
+                <input
+                  type="text"
+                  id="country-answer-input"
+                  class="text-input"
+                  autocomplete="off"
+                  autocorrect="off"
+                  spellcheck="false"
+                  placeholder="예: 대한민국"
+                >
+                <button type="button" id="submit-answer-btn" class="btn-primary" onclick="submitTypedAnswer()">
+                  정답 확인
+                </button>
+              </div>
+            </div>
+
+            <!-- Stage 3 Type B Map-Click Helper Note -->
+            <div id="map-click-helper" class="tile-inner is-hidden">
+              <p style="margin:0; color: var(--on-surface-variant);">
+                왼쪽 인터랙티브 지도에서 제시된 나라의 영역을 직접 클릭하세요. 좁은 지역(유럽·동남아시아 등)은 상단 대륙 버튼을 누르면 쉽게 확대할 수 있습니다.
+              </p>
+            </div>
+
+            <!-- Feedback Box -->
+            <div id="answer-feedback-box" class="feedback-box is-hidden" aria-live="polite">
+              <div>
+                <div id="feedback-headline">정답입니다!</div>
+                <div id="feedback-detail" class="feedback-detail"></div>
+              </div>
+              <button type="button" id="next-question-btn" class="btn-primary" onclick="goNextQuestion()">
+                다음 문항
+                <i data-lucide="arrow-right" width="16" height="16" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stage Completion Summary -->
+        <div id="stage-summary-container" class="summary-card is-hidden">
+          <div class="summary-hero">
+            <span id="summary-status-chip" class="chip chip-green">90% 이상 통과</span>
+            <div class="summary-score-big" id="summary-score-text">18 / 20 (90%)</div>
+            <p id="summary-message" style="margin:0; color: var(--on-surface-variant); max-width: 52ch;"></p>
+          </div>
+
+          <div class="summary-actions" id="summary-actions-row">
+            <button type="button" class="btn-secondary" onclick="restartCurrentStage()">이 단계 다시 도전하기</button>
+            <button type="button" id="summary-next-btn" class="btn-primary" onclick="goToNextUnlocked()">다음 단계로 이동</button>
+          </div>
+
+          <div id="mistake-review-wrap" class="is-hidden">
+            <h3 style="margin: 0 0 var(--space-sm); font-size: 1.0625rem;">오답 복습 노트</h3>
+            <div style="overflow-x: auto;">
+              <table class="review-table">
+                <thead>
+                  <tr>
+                    <th>대륙</th>
+                    <th>정답 국가</th>
+                    <th>내가 쓴 답 / 클릭한 국가</th>
+                  </tr>
+                </thead>
+                <tbody id="mistake-review-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Teacher Clear Screen (View 4) -->
+      <section id="clear-screen-section" class="is-hidden">
+        <div class="clear-screen-card">
+          <div class="clear-banner">
+            <div class="stamp-emblem" aria-label="미션 완료 도장">
+              <span class="stamp-emblem-top">INTEGRATED SOCIAL STUDIES</span>
+              <span class="stamp-emblem-main">GREAT JOB!<br>MISSION COMPLETE</span>
+              <span class="stamp-emblem-sub" id="clear-stamp-date">2026-11-22</span>
+            </div>
+            <h2>🎉 미션 성공! 선생님 검사용 완료 화면</h2>
+            <p>축하합니다! 3단계 모두 90% 이상 통과! 이 화면을 선생님께 보여주고 자유시간을 받으세요!</p>
+          </div>
+
+          <div class="student-info-grid">
+            <div class="input-group">
+              <label for="student-id-input" class="input-label">학번 (예: 30215)</label>
+              <input
+                type="text"
+                id="student-id-input"
+                class="text-input"
+                placeholder="학번을 입력하세요"
+                oninput="updateStudentInfo()"
+              >
+            </div>
+            <div class="input-group">
+              <label for="student-name-input" class="input-label">학생 이름</label>
+              <input
+                type="text"
+                id="student-name-input"
+                class="text-input"
+                placeholder="이름을 입력하세요"
+                oninput="updateStudentInfo()"
+              >
+            </div>
+          </div>
+
+          <div>
+            <h3 style="margin: 0 0 var(--space-md); font-size: var(--headline-size);">단계별 최종 점수 리포트</h3>
+            <div class="report-grid">
+              <div class="report-tile">
+                <div class="stat-label">1단계 · 초성/빈칸</div>
+                <div class="stat-value" id="report-s1">0%</div>
+                <div class="stat-label" id="report-s1-detail">0 / 20문항</div>
+              </div>
+              <div class="report-tile">
+                <div class="stat-label">2단계 · 지도 이름</div>
+                <div class="stat-value" id="report-s2">0%</div>
+                <div class="stat-label" id="report-s2-detail">0 / 20문항</div>
+              </div>
+              <div class="report-tile">
+                <div class="stat-label">3단계 · 종합 실전</div>
+                <div class="stat-value" id="report-s3">0%</div>
+                <div class="stat-label" id="report-s3-detail">0 / 20문항</div>
+              </div>
+              <div class="report-tile">
+                <div class="stat-label">전체 평균 정답률</div>
+                <div class="stat-value" id="report-avg">0%</div>
+                <div class="stat-label">3단계 전원 통과 인증</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:center; gap:var(--space-md); flex-wrap:wrap;">
+            <button type="button" class="btn-secondary" onclick="selectView(1)">1단계부터 복습하기</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer-bar">
+      <span>자료 출처: 중학교 3학년 통합사회 세계 지도 나라 위치 및 초성 학습 데이터 · 지도 경계: Natural Earth</span>
+      <button type="button" id="reset-all-btn" class="btn-link" onclick="handleResetAll(this)">전체 학습 기록 초기화</button>
+    </footer>
+  </div>
+
+  <api-shim></api-shim>
+  <script>
+    const PASS_THRESHOLD_PCT = 90;
+    const TOTAL_PER_STAGE = 20;
+
+    /* 1단계 (20문항): 기본 개념 — 초성 또는 단어 빈칸 힌트 */
+    const STAGE1_BANK = [
+      { id: `s1_kr`, name: `대한민국`, aliases: [`한국`], continent: `아시아`, hintType: `빈칸 힌트`, hintText: `ㄷ ㅎ 민 ㄱ`, note: `동아시아 한반도` },
+      { id: `s1_jp`, name: `일본`, aliases: [], continent: `아시아`, hintType: `초성 힌트`, hintText: `ㅇ ㅂ`, note: `동아시아 섬나라` },
+      { id: `s1_cn`, name: `중국`, aliases: [], continent: `아시아`, hintType: `빈칸 힌트`, hintText: `ㅈ 국`, note: `동아시아 인구·면적 강국` },
+      { id: `s1_in`, name: `인도`, aliases: [], continent: `아시아`, hintType: `초성 힌트`, hintText: `ㅇ ㄷ`, note: `남아시아 인도반도` },
+      { id: `s1_vn`, name: `베트남`, aliases: [], continent: `아시아`, hintType: `빈칸 힌트`, hintText: `ㅂ ㅌ 남`, note: `동남아시아 인도차이나 반도` },
+      { id: `s1_sa`, name: `사우디아라비아`, aliases: [], continent: `아시아`, hintType: `초성 힌트`, hintText: `ㅅ ㅇ ㄷ ㅇ ㄹ ㅂ ㅇ`, note: `서아시아 아라비아 반도` },
+      { id: `s1_gb`, name: `영국`, aliases: [], continent: `유럽`, hintType: `빈칸 힌트`, hintText: `영 ㄱ`, note: `서유럽 섬나라` },
+      { id: `s1_fr`, name: `프랑스`, aliases: [], continent: `유럽`, hintType: `초성 힌트`, hintText: `ㅍ ㄹ ㅅ`, note: `서유럽 대륙 중심부` },
+      { id: `s1_de`, name: `독일`, aliases: [], continent: `유럽`, hintType: `빈칸 힌트`, hintText: `ㄷ 일`, note: `중부 유럽 경제 중심` },
+      { id: `s1_it`, name: `이탈리아`, aliases: [], continent: `유럽`, hintType: `초성 힌트`, hintText: `ㅇ ㅌ ㄹ ㅇ`, note: `남유럽 장화 모양 반도` },
+      { id: `s1_es`, name: `스페인`, aliases: [], continent: `유럽`, hintType: `빈칸 힌트`, hintText: `ㅅ ㅍ 인`, note: `남유럽 이베리아 반도` },
+      { id: `s1_ru`, name: `러시아`, aliases: [], continent: `유라시아`, hintType: `초성 힌트`, hintText: `ㄹ ㅅ ㅇ`, note: `세계 최대 면적 국가` },
+      { id: `s1_us`, name: `미국`, aliases: [], continent: `북아메리카`, hintType: `초성 힌트`, hintText: `ㅁ ㄱ`, note: `북아메리카 중앙부` },
+      { id: `s1_ca`, name: `캐나다`, aliases: [], continent: `북아메리카`, hintType: `빈칸 힌트`, hintText: `ㅋ ㄴ 다`, note: `북아메리카 북부 면적 대국` },
+      { id: `s1_mx`, name: `멕시코`, aliases: [], continent: `중남아메리카`, hintType: `초성 힌트`, hintText: `ㅁ ㅅ ㅋ`, note: `중앙아메리카 북부` },
+      { id: `s1_br`, name: `브라질`, aliases: [], continent: `중남아메리카`, hintType: `초성 힌트`, hintText: `ㅂ ㄹ ㅈ`, note: `남아메리카 최대 국가 (아마존)` },
+      { id: `s1_ar`, name: `아르헨티나`, aliases: [], continent: `중남아메리카`, hintType: `빈칸 힌트`, hintText: `아 ㄹ ㅎ ㅌ ㄴ`, note: `남아메리카 남부 팜파스` },
+      { id: `s1_eg`, name: `이집트`, aliases: [], continent: `아프리카`, hintType: `빈칸 힌트`, hintText: `ㅇ 집 ㅌ`, note: `북아프리카 나일강 문명` },
+      { id: `s1_za`, name: `남아프리카 공화국`, aliases: [`남아프리카공화국`], continent: `아프리카`, hintType: `초성 힌트`, hintText: `ㄴ ㅇ ㅍ ㄹ ㅋ  ㄱ ㅎ ㄱ`, note: `아프리카 최남단` },
+      { id: `s1_au`, name: `오스트레일리아`, aliases: [`호주`], continent: `오세아니아`, hintType: `빈칸 힌트`, hintText: `ㅇ ㅅ ㅌ ㄹ ㅇ 리 아`, note: `오세아니아 대륙 국가` }
+    ];
+
+    /* 2단계 (20문항): 지도 색칠만 보고 나라 이름 적기 (3단계와 100% 독립 국가) */
+    const STAGE2_BANK = [
+      { id: `s2_kr`, name: `대한민국`, aliases: [`한국`], continent: `아시아`, geoNames: [`South Korea`, `Republic of Korea`] },
+      { id: `s2_cn`, name: `중국`, aliases: [], continent: `아시아`, geoNames: [`China`] },
+      { id: `s2_in`, name: `인도`, aliases: [], continent: `아시아`, geoNames: [`India`] },
+      { id: `s2_sa`, name: `사우디아라비아`, aliases: [], continent: `아시아`, geoNames: [`Saudi Arabia`] },
+      { id: `s2_id`, name: `인도네시아`, aliases: [], continent: `아시아`, geoNames: [`Indonesia`] },
+      { id: `s2_tr`, name: `튀르키예`, aliases: [`터키`], continent: `아시아·유럽`, geoNames: [`Turkey`, `Türkiye`] },
+      { id: `s2_gb`, name: `영국`, aliases: [], continent: `유럽`, geoNames: [`United Kingdom`] },
+      { id: `s2_it`, name: `이탈리아`, aliases: [], continent: `유럽`, geoNames: [`Italy`] },
+      { id: `s2_de`, name: `독일`, aliases: [], continent: `유럽`, geoNames: [`Germany`] },
+      { id: `s2_ru`, name: `러시아`, aliases: [], continent: `유라시아`, geoNames: [`Russia`] },
+      { id: `s2_no`, name: `노르웨이`, aliases: [], continent: `유럽`, geoNames: [`Norway`] },
+      { id: `s2_gr`, name: `그리스`, aliases: [], continent: `유럽`, geoNames: [`Greece`] },
+      { id: `s2_us`, name: `미국`, aliases: [], continent: `북아메리카`, geoNames: [`United States of America`, `United States`] },
+      { id: `s2_mx`, name: `멕시코`, aliases: [], continent: `중남아메리카`, geoNames: [`Mexico`] },
+      { id: `s2_br`, name: `브라질`, aliases: [], continent: `중남아메리카`, geoNames: [`Brazil`] },
+      { id: `s2_pe`, name: `페루`, aliases: [], continent: `중남아메리카`, geoNames: [`Peru`] },
+      { id: `s2_eg`, name: `이집트`, aliases: [], continent: `아프리카`, geoNames: [`Egypt`] },
+      { id: `s2_za`, name: `남아프리카 공화국`, aliases: [`남아프리카공화국`], continent: `아프리카`, geoNames: [`South Africa`] },
+      { id: `s2_ng`, name: `나이지리아`, aliases: [], continent: `아프리카`, geoNames: [`Nigeria`] },
+      { id: `s2_au`, name: `오스트레일리아`, aliases: [`호주`], continent: `오세아니아`, geoNames: [`Australia`] }
+    ];
+
+    /* 3단계 (20문항): 10문항 위치->이름 + 10문항 이름->위치 (2단계와 0개 중복) */
+    const STAGE3_BANK = [
+      /* Type A: 지도 색칠 위치 보고 이름 적기 (10문항) */
+      { id: `s3_jp`, mode: `type`, name: `일본`, aliases: [], continent: `아시아`, geoNames: [`Japan`] },
+      { id: `s3_vn`, mode: `type`, name: `베트남`, aliases: [], continent: `아시아`, geoNames: [`Vietnam`] },
+      { id: `s3_mn`, mode: `type`, name: `몽골`, aliases: [], continent: `아시아`, geoNames: [`Mongolia`] },
+      { id: `s3_fr`, mode: `type`, name: `프랑스`, aliases: [], continent: `유럽`, geoNames: [`France`] },
+      { id: `s3_es`, mode: `type`, name: `스페인`, aliases: [], continent: `유럽`, geoNames: [`Spain`] },
+      { id: `s3_se`, mode: `type`, name: `스웨덴`, aliases: [], continent: `유럽`, geoNames: [`Sweden`] },
+      { id: `s3_ca`, mode: `type`, name: `캐나다`, aliases: [], continent: `북아메리카`, geoNames: [`Canada`] },
+      { id: `s3_ar`, mode: `type`, name: `아르헨티나`, aliases: [], continent: `중남아메리카`, geoNames: [`Argentina`] },
+      { id: `s3_ma`, mode: `type`, name: `모로코`, aliases: [], continent: `아프리카`, geoNames: [`Morocco`] },
+      { id: `s3_nz`, mode: `type`, name: `뉴질랜드`, aliases: [], continent: `오세아니아`, geoNames: [`New Zealand`] },
+
+      /* Type B: 나라 이름 보고 지도에서 클릭하기 (10문항) */
+      { id: `s3_th`, mode: `click`, name: `태국`, aliases: [], continent: `아시아`, geoNames: [`Thailand`] },
+      { id: `s3_ph`, mode: `click`, name: `필리핀`, aliases: [], continent: `아시아`, geoNames: [`Philippines`] },
+      { id: `s3_ir`, mode: `click`, name: `이란`, aliases: [], continent: `아시아`, geoNames: [`Iran`] },
+      { id: `s3_kz`, mode: `click`, name: `카자흐스탄`, aliases: [], continent: `아시아`, geoNames: [`Kazakhstan`] },
+      { id: `s3_pt`, mode: `click`, name: `포르투갈`, aliases: [], continent: `유럽`, geoNames: [`Portugal`] },
+      { id: `s3_pl`, mode: `click`, name: `폴란드`, aliases: [], continent: `유럽`, geoNames: [`Poland`] },
+      { id: `s3_ua`, mode: `click`, name: `우크라이나`, aliases: [], continent: `유럽`, geoNames: [`Ukraine`] },
+      { id: `s3_fi`, mode: `click`, name: `핀란드`, aliases: [], continent: `유럽`, geoNames: [`Finland`] },
+      { id: `s3_co`, mode: `click`, name: `콜롬비아`, aliases: [], continent: `중남아메리카`, geoNames: [`Colombia`] },
+      { id: `s3_cl`, mode: `click`, name: `칠레`, aliases: [], continent: `중남아메리카`, geoNames: [`Chile`] }
+    ];
+
+    /* 역방향 영문->한글 맵 (오답 시 클릭한 나라 이름 안내용) */
+    const GEO_TO_KR = {
+      'South Korea': '대한민국', 'North Korea': '북한', 'Japan': '일본', 'China': '중국',
+      'India': '인도', 'Vietnam': '베트남', 'Thailand': '태국', 'Philippines': '필리핀',
+      'Indonesia': '인도네시아', 'Mongolia': '몽골', 'Kazakhstan': '카자흐스탄', 'Iran': '이란',
+      'Saudi Arabia': '사우디아라비아', 'Turkey': '튀르키예', 'Türkiye': '튀르키예',
+      'United Kingdom': '영국', 'France': '프랑스', 'Germany': '독일', 'Italy': '이탈리아',
+      'Spain': '스페인', 'Portugal': '포르투갈', 'Norway': '노르웨이', 'Sweden': '스웨덴',
+      'Finland': '핀란드', 'Poland': '폴란드', 'Ukraine': '우크라이나', 'Greece': '그리스',
+      'Russia': '러시아', 'United States of America': '미국', 'Canada': '캐나다',
+      'Mexico': '멕시코', 'Colombia': '콜롬비아', 'Peru': '페루', 'Brazil': '브라질',
+      'Argentina': '아르헨티나', 'Chile': '칠레', 'Egypt': '이집트', 'Morocco': '모로코',
+      'Nigeria': '나이지리아', 'South Africa': '남아프리카 공화국',
+      'Australia': '오스트레일리아', 'New Zealand': '뉴질랜드'
+    };
+
+    const REGION_VIEWS = {
+      world: { center: [12, 18], scaleFactor: 1.0 },
+      asia: { center: [95, 30], scaleFactor: 2.3 },
+      europe: { center: [15, 52], scaleFactor: 3.3 },
+      americas: { center: [-78, 8], scaleFactor: 1.55 },
+      africa_oceania: { center: [62, -12], scaleFactor: 1.55 }
+    };
+
+    let appState = {
+      activeView: 1,
+      stage1BestPct: 0,
+      stage1BestCorrect: 0,
+      stage2BestPct: 0,
+      stage2BestCorrect: 0,
+      stage3BestPct: 0,
+      stage3BestCorrect: 0,
+      studentId: ``,
+      studentName: ``
+    };
+
+    let session = {
+      stage: 1,
+      questions: [],
+      index: 0,
+      correctCount: 0,
+      answeredCount: 0,
+      awaitingNext: false,
+      finished: false,
+      mistakes: [],
+      lastClickedGeoName: null
+    };
+
+    /* D3 World Map state */
+    let worldFeatures = null;
+    let mapSvg = null;
+    let mapG = null;
+    let mapProjection = null;
+    let mapPath = null;
+    let mapZoom = null;
+    let mapWidth = 680;
+    let mapHeight = 440;
+    let currentRegion = `world`;
+
+    function shuffleArray(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = copy[i];
+        copy[i] = copy[j];
+        copy[j] = tmp;
+      }
+      return copy;
+    }
+
+    function normalizeAnswer(str) {
+      return String(str || ``).replace(/\s+/g, ``).trim();
+    }
+
+    function isAnswerMatch(userText, question) {
+      const normUser = normalizeAnswer(userText);
+      if (!normUser) return false;
+      if (normUser === normalizeAnswer(question.name)) return true;
+      if (Array.isArray(question.aliases)) {
+        return question.aliases.some(alias => normUser === normalizeAnswer(alias));
+      }
+      return false;
+    }
+
+    function isGeoFeatureMatch(featureName, question) {
+      if (!featureName || !question || !Array.isArray(question.geoNames)) return false;
+      const targetLower = featureName.toLowerCase();
+      return question.geoNames.some(g => g.toLowerCase() === targetLower);
+    }
+
+    function isStageUnlocked(stageNum) {
+      if (stageNum === 1) return true;
+      if (stageNum === 2) return appState.stage1BestPct >= PASS_THRESHOLD_PCT;
+      if (stageNum === 3) return appState.stage2BestPct >= PASS_THRESHOLD_PCT;
+      if (stageNum === 4) {
+        return appState.stage1BestPct >= PASS_THRESHOLD_PCT &&
+               appState.stage2BestPct >= PASS_THRESHOLD_PCT &&
+               appState.stage3BestPct >= PASS_THRESHOLD_PCT;
+      }
+      return false;
+    }
+
+    async function persistState() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === `function`) {
+          await window.notebookAppApi.setAppState(appState);
+        }
+      } catch (e) {
+        /* Ignore storage errors gracefully */
+      }
+    }
+
+    function buildStageQuestions(stageNum) {
+      if (stageNum === 1) return shuffleArray(STAGE1_BANK);
+      if (stageNum === 2) return shuffleArray(STAGE2_BANK);
+      /* Stage 3: Mix Type A & Type B in random order */
+      return shuffleArray(STAGE3_BANK);
+    }
+
+    function startStageSession(stageNum) {
+      session = {
+        stage: stageNum,
+        questions: buildStageQuestions(stageNum),
+        index: 0,
+        correctCount: 0,
+        answeredCount: 0,
+        awaitingNext: false,
+        finished: false,
+        mistakes: [],
+        lastClickedGeoName: null
+      };
+      renderCurrentView();
+    }
+
+    function selectView(viewNum) {
+      if (!isStageUnlocked(viewNum)) return;
+      appState.activeView = viewNum;
+      persistState();
+      if (viewNum >= 1 && viewNum <= 3) {
+        if (session.stage !== viewNum || session.questions.length === 0) {
+          startStageSession(viewNum);
+          return;
+        }
+      }
+      renderCurrentView();
+    }
+
+    function restartCurrentStage() {
+      if (appState.activeView >= 1 && appState.activeView <= 3) {
+        startStageSession(appState.activeView);
+      }
+    }
+
+    function updateNavigationUI() {
+      const s2Unlocked = isStageUnlocked(2);
+      const s3Unlocked = isStageUnlocked(3);
+      const s4Unlocked = isStageUnlocked(4);
+
+      const nav1 = document.getElementById(`nav-stage-1`);
+      const nav2 = document.getElementById(`nav-stage-2`);
+      const nav3 = document.getElementById(`nav-stage-3`);
+      const nav4 = document.getElementById(`nav-stage-4`);
+
+      if (nav1) {
+        nav1.classList.toggle(`is-active`, appState.activeView === 1);
+        nav1.classList.toggle(`is-passed`, appState.stage1BestPct >= PASS_THRESHOLD_PCT);
+      }
+      if (nav2) {
+        nav2.disabled = !s2Unlocked;
+        nav2.classList.toggle(`is-active`, appState.activeView === 2);
+        nav2.classList.toggle(`is-passed`, appState.stage2BestPct >= PASS_THRESHOLD_PCT);
+      }
+      if (nav3) {
+        nav3.disabled = !s3Unlocked;
+        nav3.classList.toggle(`is-active`, appState.activeView === 3);
+        nav3.classList.toggle(`is-passed`, appState.stage3BestPct >= PASS_THRESHOLD_PCT);
+      }
+      if (nav4) {
+        nav4.disabled = !s4Unlocked;
+        nav4.classList.toggle(`is-active`, appState.activeView === 4);
+        nav4.classList.toggle(`is-passed`, s4Unlocked);
+      }
+
+      const b1 = document.getElementById(`badge-stage-1`);
+      const b2 = document.getElementById(`badge-stage-2`);
+      const b3 = document.getElementById(`badge-stage-3`);
+      const b4 = document.getElementById(`badge-stage-4`);
+
+      if (b1) {
+        b1.className = `chip ${appState.stage1BestPct >= PASS_THRESHOLD_PCT ? `chip-green` : `chip-blue`}`;
+        b1.textContent = appState.stage1BestPct >= PASS_THRESHOLD_PCT ? `통과 완료` : `도전 중`;
+      }
+      if (b2) {
+        if (!s2Unlocked) {
+          b2.className = `chip chip-locked`;
+          b2.textContent = `1단계 90% 필요`;
+        } else if (appState.stage2BestPct >= PASS_THRESHOLD_PCT) {
+          b2.className = `chip chip-green`;
+          b2.textContent = `통과 완료`;
+        } else {
+          b2.className = `chip chip-blue`;
+          b2.textContent = `해금됨`;
+        }
+      }
+      if (b3) {
+        if (!s3Unlocked) {
+          b3.className = `chip chip-locked`;
+          b3.textContent = `2단계 90% 필요`;
+        } else if (appState.stage3BestPct >= PASS_THRESHOLD_PCT) {
+          b3.className = `chip chip-green`;
+          b3.textContent = `통과 완료`;
+        } else {
+          b3.className = `chip chip-blue`;
+          b3.textContent = `해금됨`;
+        }
+      }
+      if (b4) {
+        if (s4Unlocked) {
+          b4.className = `chip chip-green`;
+          b4.textContent = `검사 가능`;
+        } else {
+          b4.className = `chip chip-locked`;
+          b4.textContent = `3단계 90% 필요`;
+        }
+      }
+
+      const sc1 = document.getElementById(`score-stage-1`);
+      const sc2 = document.getElementById(`score-stage-2`);
+      const sc3 = document.getElementById(`score-stage-3`);
+      const sc4 = document.getElementById(`score-stage-4`);
+
+      if (sc1) sc1.textContent = appState.stage1BestCorrect > 0 ? `최고 ${appState.stage1BestCorrect}/20 (${appState.stage1BestPct}%)` : `최고 기록: 미응시 (20문항)`;
+      if (sc2) sc2.textContent = appState.stage2BestCorrect > 0 ? `최고 ${appState.stage2BestCorrect}/20 (${appState.stage2BestPct}%)` : `독립 20개국 · 미응시`;
+      if (sc3) sc3.textContent = appState.stage3BestCorrect > 0 ? `최고 ${appState.stage3BestCorrect}/20 (${appState.stage3BestPct}%)` : `신규 20개국 · 미응시`;
+      if (sc4) sc4.textContent = s4Unlocked ? `모든 단계 90% 통과! 클릭하세요` : `3단계 모두 통과 시 해금`;
+    }
+
+    function renderCurrentView() {
+      updateNavigationUI();
+
+      const quizSection = document.getElementById(`quiz-section`);
+      const clearSection = document.getElementById(`clear-screen-section`);
+
+      if (appState.activeView === 4) {
+        if (quizSection) quizSection.classList.add(`is-hidden`);
+        if (clearSection) clearSection.classList.remove(`is-hidden`);
+        renderClearScreen();
+        return;
+      }
+
+      if (quizSection) quizSection.classList.remove(`is-hidden`);
+      if (clearSection) clearSection.classList.add(`is-hidden`);
+
+      const stageHeading = document.getElementById(`stage-heading`);
+      const stageDesc = document.getElementById(`stage-desc`);
+
+      if (session.stage === 1) {
+        if (stageHeading) stageHeading.textContent = `1단계: 초성 · 빈칸 보고 나라 이름 적기`;
+        if (stageDesc) stageDesc.textContent = `초성이나 단어 빈칸 힌트를 보고 국가의 정확한 한글 명칭을 직접 타이핑하세요. (18/20 이상 통과)`;
+      } else if (session.stage === 2) {
+        if (stageHeading) stageHeading.textContent = `2단계: 지도 색칠 영역만 보고 나라 이름 적기`;
+        if (stageDesc) stageDesc.textContent = `초성 힌트 없이 지도에 주황색으로 색칠된 국가 영역만 보고 나라 이름을 직접 입력하세요. (독립 20문항)`;
+      } else {
+        if (stageHeading) stageHeading.textContent = `3단계: 종합 실전 (위치 보고 이름 적기 & 이름 보고 위치 찾기)`;
+        if (stageDesc) stageDesc.textContent = `2단계와 겹치지 않는 20개국으로 이름 입력과 지도 클릭 문제를 모두 90% 이상 통과하세요.`;
+      }
+
+      const statProgress = document.getElementById(`stat-progress`);
+      const statCorrect = document.getElementById(`stat-correct`);
+      const statAccuracy = document.getElementById(`stat-accuracy`);
+      const progressFill = document.getElementById(`progress-bar-fill`);
+      const progressPctText = document.getElementById(`progress-pct-text`);
+
+      const displayIndex = session.finished ? TOTAL_PER_STAGE : Math.min(session.index + 1, TOTAL_PER_STAGE);
+      const liveAcc = session.answeredCount > 0 ? Math.round((session.correctCount / session.answeredCount) * 100) : 0;
+      const donePct = Math.round((session.answeredCount / TOTAL_PER_STAGE) * 100);
+
+      if (statProgress) statProgress.textContent = `${displayIndex} / ${TOTAL_PER_STAGE}`;
+      if (statCorrect) statCorrect.textContent = `${session.correctCount}문항`;
+      if (statAccuracy) {
+        statAccuracy.textContent = `${liveAcc}%`;
+        statAccuracy.classList.toggle(`is-pass`, liveAcc >= PASS_THRESHOLD_PCT && session.answeredCount > 0);
+        statAccuracy.classList.toggle(`is-warn`, liveAcc < PASS_THRESHOLD_PCT && session.answeredCount > 0);
+      }
+      if (progressFill) {
+        progressFill.style.width = `${donePct}%`;
+        progressFill.classList.toggle(`is-pass`, liveAcc >= PASS_THRESHOLD_PCT && session.answeredCount === TOTAL_PER_STAGE);
+      }
+      if (progressPctText) progressPctText.textContent = `${donePct}% 완료`;
+
+      const quizBody = document.getElementById(`quiz-body-container`);
+      const summaryCard = document.getElementById(`stage-summary-container`);
+
+      if (session.finished) {
+        if (quizBody) quizBody.classList.add(`is-hidden`);
+        if (summaryCard) summaryCard.classList.remove(`is-hidden`);
+        renderStageSummary();
+        return;
+      }
+
+      if (quizBody) quizBody.classList.remove(`is-hidden`);
+      if (summaryCard) summaryCard.classList.add(`is-hidden`);
+
+      renderQuestionCard();
+    }
+
+    function renderQuestionCard() {
+      const q = session.questions[session.index];
+      if (!q) return;
+
+      const quizBody = document.getElementById(`quiz-body-container`);
+      const mapPanel = document.getElementById(`map-panel`);
+      const s1Box = document.getElementById(`stage1-prompt-box`);
+      const qTitle = document.getElementById(`question-prompt-title`);
+      const s3Callout = document.getElementById(`s3-target-callout`);
+      const typingWrap = document.getElementById(`typing-answer-wrap`);
+      const clickHelper = document.getElementById(`map-click-helper`);
+      const typeChip = document.getElementById(`question-type-chip`);
+      const inputEl = document.getElementById(`country-answer-input`);
+      const submitBtn = document.getElementById(`submit-answer-btn`);
+      const feedbackBox = document.getElementById(`answer-feedback-box`);
+      const mapCaption = document.getElementById(`map-instruction-caption`);
+
+      const usesMap = session.stage === 2 || session.stage === 3;
+      const isClickMode = session.stage === 3 && q.mode === `click`;
+
+      if (quizBody) {
+        quizBody.classList.toggle(`quiz-grid-with-map`, usesMap);
+        quizBody.classList.toggle(`quiz-single-col`, !usesMap);
+      }
+      if (mapPanel) mapPanel.classList.toggle(`is-hidden`, !usesMap);
+      if (s1Box) s1Box.classList.toggle(`is-hidden`, session.stage !== 1);
+      if (qTitle) qTitle.classList.toggle(`is-hidden`, session.stage === 1);
+      if (s3Callout) s3Callout.classList.toggle(`is-hidden`, !isClickMode);
+      if (typingWrap) typingWrap.classList.toggle(`is-hidden`, isClickMode);
+      if (clickHelper) clickHelper.classList.toggle(`is-hidden`, !isClickMode);
+
+      if (feedbackBox) {
+        feedbackBox.classList.add(`is-hidden`);
+        feedbackBox.classList.remove(`is-correct`, `is-wrong`);
+      }
+
+      if (inputEl) {
+        inputEl.value = ``;
+        inputEl.disabled = false;
+        inputEl.classList.remove(`is-correct`, `is-wrong`);
+      }
+      if (submitBtn) submitBtn.disabled = false;
+
+      if (session.stage === 1) {
+        if (typeChip) typeChip.textContent = `유형 · ${q.hintType}`;
+        const s1Cont = document.getElementById(`s1-continent-chip`);
+        const s1Len = document.getElementById(`s1-length-chip`);
+        const s1Chars = document.getElementById(`s1-hint-chars`);
+        const s1Note = document.getElementById(`s1-geo-note`);
+        const charCount = q.name.replace(/\s+/g, ``).length;
+        if (s1Cont) s1Cont.textContent = q.continent;
+        if (s1Len) s1Len.textContent = `${charCount}글자`;
+        if (s1Chars) s1Chars.textContent = q.hintText;
+        if (s1Note) s1Note.textContent = q.note;
+      } else if (session.stage === 2) {
+        if (typeChip) typeChip.textContent = `2단계 · 지도 위치 보고 이름 적기`;
+        if (qTitle) qTitle.textContent = `지도에서 색칠된 국가의 이름을 직접 입력하세요.`;
+        if (mapCaption) mapCaption.textContent = `주황색으로 색칠된 국가 영역의 위치를 보고 나라 이름을 입력하세요.`;
+      } else if (session.stage === 3) {
+        if (isClickMode) {
+          if (typeChip) typeChip.textContent = `3단계 유형 B · 이름 보고 지도 위치 클릭`;
+          if (qTitle) qTitle.textContent = `아래 나라의 위치를 지도에서 찾아 클릭하세요.`;
+          if (s3Callout) s3Callout.textContent = q.name;
+          if (mapCaption) mapCaption.textContent = `제시된 국가 영역을 지도 위에서 직접 클릭하세요.`;
+        } else {
+          if (typeChip) typeChip.textContent = `3단계 유형 A · 지도 위치 보고 이름 적기`;
+          if (qTitle) qTitle.textContent = `지도에서 색칠된 국가의 이름을 직접 입력하세요.`;
+          if (mapCaption) mapCaption.textContent = `주황색으로 색칠된 국가 영역의 이름을 직접 타이핑하세요.`;
+        }
+      }
+
+      if (usesMap) {
+        ensureMapInitialized().then(() => {
+          updateMapQuestionAppearance();
+        });
+      }
+
+      if (!isClickMode && inputEl) {
+        setTimeout(() => {
+          inputEl.focus();
+        }, 40);
+      }
+    }
+
+    function submitTypedAnswer() {
+      if (session.awaitingNext || session.finished) return;
+      const q = session.questions[session.index];
+      const inputEl = document.getElementById(`country-answer-input`);
+      if (!q || !inputEl) return;
+
+      const userVal = inputEl.value.trim();
+      if (!userVal) {
+        inputEl.focus();
+        return;
+      }
+
+      const ok = isAnswerMatch(userVal, q);
+      finalizeQuestionResult(ok, userVal);
+    }
+
+    function handleMapCountryClick(featureName) {
+      if (session.awaitingNext || session.finished) return;
+      const q = session.questions[session.index];
+      if (!q || session.stage !== 3 || q.mode !== `click`) return;
+
+      session.lastClickedGeoName = featureName;
+      const ok = isGeoFeatureMatch(featureName, q);
+      const clickedDisplay = GEO_TO_KR[featureName] || featureName;
+      finalizeQuestionResult(ok, clickedDisplay);
+    }
+
+    function finalizeQuestionResult(isCorrect, userResponseDisplay) {
+      const q = session.questions[session.index];
+      session.awaitingNext = true;
+      session.answeredCount += 1;
+
+      if (isCorrect) {
+        session.correctCount += 1;
+      } else {
+        session.mistakes.push({
+          continent: q.continent,
+          correctName: q.name,
+          userAnswer: userResponseDisplay
+        });
+      }
+
+      const inputEl = document.getElementById(`country-answer-input`);
+      const submitBtn = document.getElementById(`submit-answer-btn`);
+      if (inputEl) {
+        inputEl.disabled = true;
+        inputEl.classList.add(isCorrect ? `is-correct` : `is-wrong`);
+      }
+      if (submitBtn) submitBtn.disabled = true;
+
+      const feedbackBox = document.getElementById(`answer-feedback-box`);
+      const fbHead = document.getElementById(`feedback-headline`);
+      const fbDetail = document.getElementById(`feedback-detail`);
+      const nextBtn = document.getElementById(`next-question-btn`);
+
+      if (feedbackBox) {
+        feedbackBox.classList.remove(`is-hidden`, `is-correct`, `is-wrong`);
+        feedbackBox.classList.add(isCorrect ? `is-correct` : `is-wrong`);
+      }
+      if (fbHead) fbHead.textContent = isCorrect ? `정답입니다!` : `오답입니다.`;
+      if (fbDetail) {
+        if (isCorrect) {
+          fbDetail.textContent = `정확한 명칭: ${q.name} (${q.continent})`;
+        } else {
+          fbDetail.textContent = `입력/선택: ${userResponseDisplay} → 정답: ${q.name} (${q.continent})`;
+        }
+      }
+      if (nextBtn) {
+        nextBtn.textContent = session.index === TOTAL_PER_STAGE - 1 ? `결과 보기` : `다음 문항 →`;
+      }
+
+      /* Live stats update */
+      const liveAcc = Math.round((session.correctCount / session.answeredCount) * 100);
+      const donePct = Math.round((session.answeredCount / TOTAL_PER_STAGE) * 100);
+      const statCorrect = document.getElementById(`stat-correct`);
+      const statAccuracy = document.getElementById(`stat-accuracy`);
+      const progressFill = document.getElementById(`progress-bar-fill`);
+      const progressPctText = document.getElementById(`progress-pct-text`);
+
+      if (statCorrect) statCorrect.textContent = `${session.correctCount}문항`;
+      if (statAccuracy) {
+        statAccuracy.textContent = `${liveAcc}%`;
+        statAccuracy.classList.toggle(`is-pass`, liveAcc >= PASS_THRESHOLD_PCT);
+        statAccuracy.classList.toggle(`is-warn`, liveAcc < PASS_THRESHOLD_PCT);
+      }
+      if (progressFill) progressFill.style.width = `${donePct}%`;
+      if (progressPctText) progressPctText.textContent = `${donePct}% 완료`;
+
+      if (session.stage === 2 || session.stage === 3) {
+        updateMapFeedbackAppearance(isCorrect);
+      }
+    }
+
+    function goNextQuestion() {
+      if (!session.awaitingNext) return;
+      session.awaitingNext = false;
+
+      if (session.index < TOTAL_PER_STAGE - 1) {
+        session.index += 1;
+        renderCurrentView();
+      } else {
+        completeCurrentStage();
+      }
+    }
+
+    function completeCurrentStage() {
+      session.finished = true;
+      const pct = Math.round((session.correctCount / TOTAL_PER_STAGE) * 100);
+
+      if (session.stage === 1 && pct >= appState.stage1BestPct) {
+        appState.stage1BestPct = pct;
+        appState.stage1BestCorrect = Math.max(appState.stage1BestCorrect, session.correctCount);
+      } else if (session.stage === 2 && pct >= appState.stage2BestPct) {
+        appState.stage2BestPct = pct;
+        appState.stage2BestCorrect = Math.max(appState.stage2BestCorrect, session.correctCount);
+      } else if (session.stage === 3 && pct >= appState.stage3BestPct) {
+        appState.stage3BestPct = pct;
+        appState.stage3BestCorrect = Math.max(appState.stage3BestCorrect, session.correctCount);
+      }
+      persistState();
+      renderCurrentView();
+    }
+
+    function renderStageSummary() {
+      const pct = Math.round((session.correctCount / TOTAL_PER_STAGE) * 100);
+      const passed = pct >= PASS_THRESHOLD_PCT;
+
+      const chip = document.getElementById(`summary-status-chip`);
+      const scoreText = document.getElementById(`summary-score-text`);
+      const msg = document.getElementById(`summary-message`);
+      const nextBtn = document.getElementById(`summary-next-btn`);
+      const reviewWrap = document.getElementById(`mistake-review-wrap`);
+      const reviewTbody = document.getElementById(`mistake-review-tbody`);
+
+      if (chip) {
+        chip.className = `chip ${passed ? `chip-green` : `chip-red`}`;
+        chip.textContent = passed ? `통과! 90% 이상 달성` : `미달성 (90% 이상 필요)`;
+      }
+      if (scoreText) {
+        scoreText.textContent = `${session.correctCount} / ${TOTAL_PER_STAGE} (${pct}%)`;
+      }
+      if (msg) {
+        if (passed && session.stage < 3) {
+          msg.textContent = `${session.stage}단계를 통과하여 ${session.stage + 1}단계가 해금되었습니다!`;
+        } else if (passed && session.stage === 3) {
+          msg.textContent = `축하합니다! 3단계까지 모두 90% 이상을 달성하여 선생님 검사용 완료 화면이 해금되었습니다.`;
+        } else {
+          msg.textContent = `통과 기준인 90%(18문항 이상)에 도달하지 못했습니다. 오답 노트를 확인하고 다시 도전해 보세요.`;
+        }
+      }
+
+      if (nextBtn) {
+        const nextView = session.stage + 1;
+        const canProceed = isStageUnlocked(nextView);
+        nextBtn.classList.toggle(`is-hidden`, !canProceed);
+        if (canProceed) {
+          nextBtn.textContent = nextView === 4 ? `선생님 검사 화면 열기` : `${nextView}단계로 이동`;
+        }
+      }
+
+      if (reviewWrap && reviewTbody) {
+        if (session.mistakes.length === 0) {
+          reviewWrap.classList.add(`is-hidden`);
+        } else {
+          reviewWrap.classList.remove(`is-hidden`);
+          reviewTbody.innerHTML = session.mistakes.map(m =>
+            `<tr><td>${escapeHtml(m.continent)}</td><td><strong>${escapeHtml(m.correctName)}</strong></td><td>${escapeHtml(m.userAnswer)}</td></tr>`
+          ).join(``);
+        }
+      }
+    }
+
+    function goToNextUnlocked() {
+      const nextView = session.stage + 1;
+      if (isStageUnlocked(nextView)) {
+        selectView(nextView);
+      }
+    }
+
+    function renderClearScreen() {
+      const s1 = document.getElementById(`report-s1`);
+      const s1d = document.getElementById(`report-s1-detail`);
+      const s2 = document.getElementById(`report-s2`);
+      const s2d = document.getElementById(`report-s2-detail`);
+      const s3 = document.getElementById(`report-s3`);
+      const s3d = document.getElementById(`report-s3-detail`);
+      const avg = document.getElementById(`report-avg`);
+      const idInput = document.getElementById(`student-id-input`);
+      const nameInput = document.getElementById(`student-name-input`);
+      const stampDate = document.getElementById(`clear-stamp-date`);
+
+      if (s1) s1.textContent = `${appState.stage1BestPct}%`;
+      if (s1d) s1d.textContent = `${appState.stage1BestCorrect} / 20문항`;
+      if (s2) s2.textContent = `${appState.stage2BestPct}%`;
+      if (s2d) s2d.textContent = `${appState.stage2BestCorrect} / 20문항`;
+      if (s3) s3.textContent = `${appState.stage3BestPct}%`;
+      if (s3d) s3d.textContent = `${appState.stage3BestCorrect} / 20문항`;
+
+      const avgPct = Math.round((appState.stage1BestPct + appState.stage2BestPct + appState.stage3BestPct) / 3);
+      if (avg) avg.textContent = `${avgPct}%`;
+      if (idInput && idInput.value !== appState.studentId) idInput.value = appState.studentId;
+      if (nameInput && nameInput.value !== appState.studentName) nameInput.value = appState.studentName;
+      if (stampDate) {
+        const now = new Date();
+        stampDate.textContent = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, `0`)}-${String(now.getDate()).padStart(2, `0`)}`;
+      }
+    }
+
+    function updateStudentInfo() {
+      const idEl = document.getElementById(`student-id-input`);
+      const nameEl = document.getElementById(`student-name-input`);
+      appState.studentId = idEl ? idEl.value : ``;
+      appState.studentName = nameEl ? nameEl.value : ``;
+      persistState();
+    }
+
+    function handleResetAll(btn) {
+      if (btn.dataset.armed !== `true`) {
+        btn.dataset.armed = `true`;
+        btn.textContent = `정말 초기화할까요? (한 번 더 클릭)`;
+        setTimeout(() => {
+          if (btn.dataset.armed === `true`) {
+            btn.dataset.armed = `false`;
+            btn.textContent = `전체 학습 기록 초기화`;
+          }
+        }, 4000);
+        return;
+      }
+      btn.dataset.armed = `false`;
+      btn.textContent = `전체 학습 기록 초기화`;
+      appState = {
+        activeView: 1,
+        stage1BestPct: 0,
+        stage1BestCorrect: 0,
+        stage2BestPct: 0,
+        stage2BestCorrect: 0,
+        stage3BestPct: 0,
+        stage3BestCorrect: 0,
+        studentId: ``,
+        studentName: ``
+      };
+      persistState();
+      startStageSession(1);
+    }
+
+    function escapeHtml(text) {
+      return String(text || ``)
+        .replace(/&/g, `&amp;`)
+        .replace(/</g, `&lt;`)
+        .replace(/>/g, `&gt;`)
+        .replace(/"/g, `&quot;`);
+    }
+
+    /* ---------------- D3 Vector World Map ---------------- */
+    async function ensureMapInitialized() {
+      if (worldFeatures && mapSvg) return;
+
+      const viewport = document.getElementById(`world-map-viewport`);
+      const loadingEl = document.getElementById(`map-loading-msg`);
+      if (!viewport) return;
+
+      if (!worldFeatures) {
+        try {
+          const resp = await fetch(`https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json`);
+          const topo = await resp.json();
+          const geo = topojson.feature(topo, topo.objects.countries);
+          /* Exclude Antarctica for cleaner focus on inhabited countries */
+          worldFeatures = geo.features.filter(f => f.properties && f.properties.name !== `Antarctica`);
+        } catch (err) {
+          if (loadingEl) loadingEl.textContent = `지도를 불러오지 못했습니다. 네트워크 연결을 확인하세요.`;
+          return;
+        }
+      }
+
+      if (loadingEl) loadingEl.remove();
+
+      const rect = viewport.getBoundingClientRect();
+      mapWidth = Math.max(rect.width || 680, 320);
+      mapHeight = Math.max(rect.height || 420, 300);
+
+      mapSvg = d3.select(viewport)
+        .append(`svg`)
+        .attr(`viewBox`, `0 0 ${mapWidth} ${mapHeight}`)
+        .attr(`role`, `img`)
+        .attr(`aria-label`, `세계 국가 위치 학습 지도`);
+
+      mapProjection = d3.geoNaturalEarth1()
+        .fitExtent([[14, 14], [mapWidth - 14, mapHeight - 14]], {
+          type: `FeatureCollection`,
+          features: worldFeatures
+        });
+
+      mapPath = d3.geoPath(mapProjection);
+
+      mapG = mapSvg.append(`g`);
+
+      mapG.append(`path`)
+        .datum(d3.geoGraticule10())
+        .attr(`class`, `map-graticule`)
+        .attr(`d`, mapPath);
+
+      mapG.selectAll(`path.country-path`)
+        .data(worldFeatures)
+        .join(`path`)
+        .attr(`class`, `country-path`)
+        .attr(`d`, mapPath)
+        .on(`click`, function(event, d) {
+          if (event.defaultPrevented) return;
+          if (d && d.properties && d.properties.name) {
+            handleMapCountryClick(d.properties.name);
+          }
+        });
+
+      mapZoom = d3.zoom()
+        .scaleExtent([1, 10])
+        .translateExtent([[0, 0], [mapWidth, mapHeight]])
+        .on(`zoom`, (event) => {
+          if (mapG) mapG.attr(`transform`, event.transform);
+        });
+
+      mapSvg.call(mapZoom);
+    }
+
+    function updateMapQuestionAppearance() {
+      if (!mapG) return;
+      const q = session.questions[session.index];
+      if (!q) return;
+
+      const isClickMode = session.stage === 3 && q.mode === `click`;
+
+      mapG.selectAll(`path.country-path`)
+        .classed(`is-clickable`, isClickMode)
+        .classed(`is-target`, d => !isClickMode && isGeoFeatureMatch(d.properties.name, q))
+        .classed(`is-correct`, false)
+        .classed(`is-wrong`, false);
+
+      /* Reset to world view at start of each question for fair geography recall */
+      zoomToRegion(`world`);
+    }
+
+    function updateMapFeedbackAppearance(isCorrect) {
+      if (!mapG) return;
+      const q = session.questions[session.index];
+      if (!q) return;
+
+      mapG.selectAll(`path.country-path`)
+        .classed(`is-clickable`, false)
+        .classed(`is-correct`, d => isGeoFeatureMatch(d.properties.name, q))
+        .classed(`is-wrong`, d => !isCorrect && session.stage === 3 && q.mode === `click` && d.properties.name === session.lastClickedGeoName);
+    }
+
+    function zoomToRegion(regionKey) {
+      currentRegion = regionKey;
+      document.querySelectorAll(`.region-pills .btn-chip`).forEach(btn => {
+        btn.classList.toggle(`is-active`, btn.dataset.region === regionKey);
+      });
+
+      if (!mapSvg || !mapZoom || !mapProjection) return;
+
+      if (regionKey === `world`) {
+        mapSvg.transition().duration(300).call(mapZoom.transform, d3.zoomIdentity);
+        return;
+      }
+
+      const cfg = REGION_VIEWS[regionKey];
+      if (!cfg) return;
+      const projected = mapProjection(cfg.center);
+      if (!projected) return;
+      const k = cfg.scaleFactor;
+      const tx = mapWidth / 2 - k * projected[0];
+      const ty = mapHeight / 2 - k * projected[1];
+      const transform = d3.zoomIdentity.translate(tx, ty).scale(k);
+      mapSvg.transition().duration(320).call(mapZoom.transform, transform);
+    }
+
+    function stepZoom(factor) {
+      if (!mapSvg || !mapZoom) return;
+      mapSvg.transition().duration(200).call(mapZoom.scaleBy, factor);
+    }
+
+    /* Keyboard Enter handling with Korean IME composition guard */
+    document.addEventListener(`DOMContentLoaded`, () => {
+      const inputEl = document.getElementById(`country-answer-input`);
+      if (inputEl) {
+        inputEl.addEventListener(`keydown`, (e) => {
+          if (e.isComposing || e.keyCode === 229) return;
+          if (e.key === `Enter`) {
+            e.preventDefault();
+            if (session.awaitingNext) {
+              goNextQuestion();
+            } else {
+              submitTypedAnswer();
+            }
+          }
+        });
+      }
+    });
+
+    /* App Initialization + State Restoration */
+    async function initApp() {
+      try {
+        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === `function`) {
+          const saved = await window.notebookAppApi.getAppState();
+          if (saved && typeof saved === `object`) {
+            appState = Object.assign({}, appState, saved);
+            if (!isStageUnlocked(appState.activeView)) {
+              appState.activeView = 1;
+            }
+          }
+        }
+      } catch (err) {
+        /* Fallback to default fresh state */
+      }
+
+      if (window.lucide && typeof window.lucide.createIcons === `function`) {
+        window.lucide.createIcons();
+      }
+
+      const initialStage = (appState.activeView >= 1 && appState.activeView <= 3) ? appState.activeView : 1;
+      if (appState.activeView === 4 && isStageUnlocked(4)) {
+        renderCurrentView();
+      } else {
+        appState.activeView = initialStage;
+        startStageSession(initialStage);
+      }
+
+      if (window.notebookAppApi && typeof window.notebookAppApi.notifyAppReady === `function`) {
+        window.notebookAppApi.notifyAppReady();
+      }
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
